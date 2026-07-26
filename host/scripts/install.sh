@@ -99,6 +99,7 @@ MANIFEST_CONTENT=$(cat <<JSON
 }
 JSON
 )
+gray "  trusting extension: $PUBLISHED_ID (Chrome Web Store)"
 INSTALLED_COUNT=0
 for parent in "${BROWSER_DIRS[@]}"; do
   if [ -d "$(dirname "$parent")" ]; then
@@ -128,3 +129,6 @@ open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibil
 echo
 green "Install complete."
 echo "Claude Shot's 'Auto-paste into a terminal' is on by default; pick your target app in its options."
+echo "Open the extension's Settings and click Recheck to confirm the green dot."
+gray "This script is safe to re-run any time; that's also the fix if Settings ever"
+gray "reports the helper is missing or linked to a different copy of Claude Shot."

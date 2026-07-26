@@ -23,7 +23,7 @@
         </label>
         <p class="sub">
           When on, Send activates your terminal and pastes the screenshot for you, no manual ⌘V.
-          Requires running <code>host/scripts/install.sh</code> and granting Accessibility.
+          Needs the one-time helper setup below. Without it, screenshots still go to your clipboard.
         </p>
 
         <div class="indent">
@@ -46,10 +46,29 @@
             click into the terminal pane first. ⌘V into the editor pane will paste into the editor.
           </p>
 
-          <div class="helper-status" id="helper-status">
-            <span class="dot" id="helper-dot"></span>
-            <span id="helper-text">Checking helper…</span>
-            <button type="button" id="helper-recheck" class="linkbtn">recheck</button>
+          <div class="helper-card" id="helper-card">
+            <div class="helper-status">
+              <span class="dot" id="helper-dot"></span>
+              <span id="helper-text">Checking helper…</span>
+              <button type="button" id="helper-recheck" class="linkbtn">Recheck</button>
+            </div>
+
+            <div class="helper-fix" id="helper-fix" hidden>
+              <p class="fix-body" id="helper-fix-body"></p>
+              <p class="fix-cta" id="helper-fix-cta"></p>
+              <div class="cmd">
+                <code id="helper-cmd"></code>
+                <button type="button" id="helper-copy" class="copybtn">Copy</button>
+              </div>
+              <p class="fix-foot">
+                Takes about a minute and asks for one macOS permission.
+                <button type="button" id="helper-guide" class="linkbtn inline">Full setup guide</button>
+              </p>
+              <details class="fix-details">
+                <summary>Technical details</summary>
+                <p id="helper-detail"></p>
+              </details>
+            </div>
           </div>
         </div>
       </section>
@@ -70,12 +89,22 @@
         <p class="sub">Off by default. The popup shows the whole visible tab; hit Crop to grab just a region.</p>
       </section>
 
-      <section class="row">
+      <section class="row" id="shortcut-row">
+        <div class="shortcut-warn" id="shortcut-warn" hidden>
+          <span class="dot err"></span>
+          <div>
+            <b>No keyboard shortcut is assigned.</b>
+            Chrome gives each shortcut to the first extension that claims it, so if another
+            extension already had <kbd>⌘⇧S</kbd> when you installed Claude Shot, the key went
+            to it and the shortcut silently does nothing here. Set one below: pick Claude Shot's
+            "Capture + send instantly" row and press the keys you want.
+          </div>
+        </div>
         <button type="button" id="open-shortcuts" class="rowbtn">
           <span>Change keyboard shortcut</span>
           <span class="chev" aria-hidden="true">›</span>
         </button>
-        <p class="row-hint"><kbd>⌘⇧S</kbd> sends a screenshot to Claude instantly. Chrome manages extension shortcuts, so this opens its shortcuts page in a new tab.</p>
+        <p class="row-hint" id="shortcut-hint">Chrome manages extension shortcuts, so this opens its shortcuts page in a new tab.</p>
       </section>
 
       <section class="footer">

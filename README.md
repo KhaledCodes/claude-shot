@@ -86,6 +86,20 @@ the helper is reachable.
 If the helper isn't installed or returns an error, the popup transparently
 falls back to the regular clipboard path and tells you what happened.
 
+#### If the options page says the helper isn't ready
+
+The status line names the problem and shows the exact one-line fix, with a
+Copy button. The three cases:
+
+| Status | Cause | Fix |
+| --- | --- | --- |
+| One-time setup needed | No native-messaging manifest registered | Run the install line |
+| The helper needs relinking | Manifest exists but `allowed_origins` doesn't list this extension's ID (a dev build vs the store build, or a reinstall under a new ID) | Run the install line shown in options: it carries this copy's ID |
+| The helper didn't start | Binary moved, quarantined, or damaged | Run the install line to replace it |
+
+Re-running the installer is always safe. Both installers register the
+published Web Store ID, so a local build never locks out the store copy.
+
 #### Uninstall
 
 ```sh

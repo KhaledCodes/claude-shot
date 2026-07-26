@@ -31,13 +31,18 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 
 # 2. Extension ID
+# The published Web Store ID is always trusted, so a local build never breaks
+# the store copy of the extension (and vice versa). The prompt below adds the
+# unpacked copy alongside it.
+PUBLISHED_ID="omfglkencdaogkejhbgckigiiakkbjlg"
 bold "Step 1 of 3: get your extension's ID"
 gray "  1. Open chrome://extensions in Chrome"
 gray "  2. Turn on Developer mode (top-right) if it isn't already"
 gray "  3. Find the claude-shot card and copy its ID, a 32-letter string"
+gray "  (press Return to skip if you only use the Chrome Web Store version)"
 echo
 read -r -p "Paste extension ID: " EXT_ID
-if ! [[ "$EXT_ID" =~ ^[a-p]{32}$ ]]; then
+if [ -n "$EXT_ID" ] && ! [[ "$EXT_ID" =~ ^[a-p]{32}$ ]]; then
   red "That doesn't look like a valid Chrome extension ID."
   echo "Expected 32 lowercase letters in the range a–p. Got: '$EXT_ID'"
   exit 1
@@ -77,6 +82,10 @@ declare -a BROWSER_DIRS=(
   "$HOME/Library/Application Support/Microsoft Edge/NativeMessagingHosts"
   "$HOME/Library/Application Support/Arc/User Data/NativeMessagingHosts"
 )
+ORIGINS="\"chrome-extension://$PUBLISHED_ID/\""
+if [ -n "$EXT_ID" ] && [ "$EXT_ID" != "$PUBLISHED_ID" ]; then
+  ORIGINS="$ORIGINS, \"chrome-extension://$EXT_ID/\""
+fi
 MANIFEST_NAME="com.claudeshot.host.json"
 MANIFEST_CONTENT=$(cat <<JSON
 {
@@ -84,7 +93,7 @@ MANIFEST_CONTENT=$(cat <<JSON
   "description": "claude-shot helper for auto-pasting screenshots into terminals",
   "path": "$INSTALL_BIN",
   "type": "stdio",
-  "allowed_origins": ["chrome-extension://$EXT_ID/"]
+  "allowed_origins": [$ORIGINS]
 }
 JSON
 )

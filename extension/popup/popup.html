@@ -31,6 +31,16 @@
         </span>
       </header>
 
+      <div class="notice" id="shortcut-notice" hidden>
+        <div>
+          <b>No keyboard shortcut is assigned.</b>
+          Another extension claimed <kbd>⌘⇧S</kbd> first, so pressing it does nothing here.
+          Set one below: find Claude Shot on the next page and press your keys in its
+          "Capture + send instantly" box.
+        </div>
+        <button id="shortcut-fix" class="btn ghost" type="button">Set shortcut</button>
+      </div>
+
       <div class="stage" id="stage">
         <div class="placeholder" id="placeholder">Capturing…</div>
         <img id="preview" alt="screenshot preview" hidden />
@@ -47,11 +57,20 @@
         <div class="result-sub" id="result-sub"></div>
       </div>
 
+      <div class="rate-bar" id="rate-bar" hidden>
+        <span class="rate-text">Enjoying Claude Shot? A quick rating helps others find it.</span>
+        <div class="rate-actions">
+          <button id="rate-no" class="btn ghost" type="button">No thanks</button>
+          <button id="rate-yes" class="btn primary" type="button">Rate it</button>
+        </div>
+      </div>
+
       <div class="actions">
         <button id="cancel" class="btn ghost" type="button">Cancel</button>
         <button id="crop" class="btn ghost" type="button" hidden>Crop</button>
         <button id="crop-done" class="btn ghost" type="button" hidden>Send crop</button>
         <button id="crop-cancel" class="btn ghost" type="button" hidden>Reset</button>
+        <button id="setup" class="btn" type="button" hidden>Set up auto-paste</button>
         <button id="send" class="btn primary" type="button" disabled>Send</button>
       </div>
 

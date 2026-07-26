@@ -60,6 +60,19 @@ h1 {
 }
 .keys .plus { color: var(--faint); }
 
+/* Shown instead of the keycaps when Chrome never assigned us a shortcut */
+.keys-warn {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  background: rgba(232, 89, 76, 0.08);
+  border: 1px solid rgba(232, 89, 76, 0.35);
+  border-radius: var(--r-md);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.keys-warn b { display: block; color: var(--text); margin-bottom: 3px; }
+
 /* Steps */
 ol.steps {
   margin: 26px 0 0;
@@ -138,6 +151,12 @@ a:hover { text-decoration: underline; text-underline-offset: 2px; }
 ol.setup-steps { margin: 0; padding-left: 20px; }
 ol.setup-steps li { margin: 9px 0; font-size: 14px; }
 ol.setup-steps b { color: var(--text); }
+ol.setup-steps .note {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
 .setup code {
   background: var(--bg);
   border: 1px solid var(--border);
@@ -148,15 +167,19 @@ ol.setup-steps b { color: var(--text); }
 }
 .cmd {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   margin: 8px 0 2px;
 }
 .cmd code {
   flex: 1;
+  min-width: 0;
   padding: 8px 10px;
-  overflow-x: auto;
-  white-space: nowrap;
+  /* Wrap rather than clip: the line can carry a trailing extension ID, and a
+     command you can't read in full looks like it's missing something. */
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: all;
 }
 .copybtn {
   flex-shrink: 0;

@@ -4,7 +4,9 @@ import { Cropper } from "./crop.js";
 import {
   pastePngViaHost,
   labelForBundle,
-  HostNotInstalledError,
+  helperHelp,
+  HelperUnavailableError,
+  HostError,
 } from "./native-host.js";
 
 const els = {
@@ -23,7 +25,13 @@ const els = {
   cropBtn: document.getElementById("crop"),
   cropDone: document.getElementById("crop-done"),
   cropCancel: document.getElementById("crop-cancel"),
+  setup: document.getElementById("setup"),
+  shortcutNotice: document.getElementById("shortcut-notice"),
+  shortcutFix: document.getElementById("shortcut-fix"),
   toast: document.getElementById("toast"),
+  rateBar: document.getElementById("rate-bar"),
+  rateYes: document.getElementById("rate-yes"),
+  rateNo: document.getElementById("rate-no"),
   result: document.getElementById("result"),
   resultIcon: document.getElementById("result-icon"),
   resultText: document.getElementById("result-text"),
@@ -161,8 +169,21 @@ async function applyCaptureResult(result) {
   renderPreview(blob);
 }
 
+// The keyboard shortcut is the headline feature, and when Chrome never
+// assigned it there is no error anywhere: the key just does nothing. Anyone
+// falling back to clicking the icon is exactly the person who needs to know.
+async function checkShortcut() {
+  try {
+    const assigned = await chrome.runtime.sendMessage({ type: "shortcut-status" });
+    els.shortcutNotice.hidden = assigned !== false;
+  } catch (e) {
+    console.warn("[claude-shot] shortcut-status failed:", e);
+  }
+}
+
 async function init() {
   await loadPrefs();
+  checkShortcut();
 
   // Either there's a fresh stash from the keyboard-command path, or we ask the
   // background to capture now (toolbar-click path).
@@ -207,8 +228,26 @@ function showResult({ ok, title, sub }) {
   els.cropBtn.hidden = true;
   els.cropDone.hidden = true;
   els.cropCancel.hidden = true;
+  els.setup.hidden = true;
   els.cancel.textContent = "Close";
   els.cancel.hidden = false;
+}
+
+// After a successful send: count it toward the one-time rating ask. Normally
+// the popup auto-closes; when the background says the ask is due, keep the
+// popup open and show the rating banner instead.
+async function finishSuccess(closeDelayMs, { keepOpen = false } = {}) {
+  let showAsk = false;
+  try {
+    showAsk = (await chrome.runtime.sendMessage({ type: "rate-record" })) === true;
+  } catch (e) {
+    console.warn("[claude-shot] rate-record failed:", e);
+  }
+  if (showAsk) {
+    els.rateBar.hidden = false;
+  } else if (!keepOpen) {
+    setTimeout(() => window.close(), closeDelayMs);
+  }
 }
 
 async function send() {
@@ -227,19 +266,26 @@ async function send() {
           title: `Pasted into ${r.target}`,
           sub: "Screenshot is in your terminal. Claude Code should see it next time you submit.",
         });
-        setTimeout(() => window.close(), 1800);
+        await finishSuccess(1800);
       } catch (e) {
-        // If the helper isn't installed, transparently fall back to the
-        // clipboard path so the user isn't blocked.
-        if (e instanceof HostNotInstalledError) {
-          console.warn("[claude-shot] helper not installed; falling back to clipboard");
+        // The helper couldn't be reached (not installed, linked to another
+        // copy, or it won't start). Never block the user on that: put the
+        // screenshot on the clipboard anyway and offer the one-click fix.
+        if (e instanceof HelperUnavailableError) {
+          console.warn(`[claude-shot] helper unavailable (${e.state}); falling back to clipboard:`, e.detail);
           const fb = await writePngToClipboard(state.blob);
+          const why = helperHelp(e.state).short;
           showResult({
             ok: true,
-            title: "Copied. Cmd+V in Claude",
-            sub: `Helper isn't installed yet. Image is on the clipboard (via ${fb.via ?? fb.mode}). Run host/scripts/install.sh to enable auto-paste.`,
+            title: fb.mode === "clipboard" ? "Copied. Cmd+V in Claude" : "Saved to Downloads",
+            sub:
+              fb.mode === "clipboard"
+                ? `${why}, so the screenshot went to your clipboard instead. Paste it with ⌘V, or set auto-paste up now.`
+                : `${why}, and the clipboard wasn't available either, so the PNG is in Downloads. Drag it into Claude, or set auto-paste up now.`,
           });
-          setTimeout(() => window.close(), 2800);
+          els.setup.hidden = false;
+          // Keep the popup open so the Set up button is actually clickable.
+          await finishSuccess(0, { keepOpen: true });
         } else {
           throw e;
         }
@@ -251,7 +297,7 @@ async function send() {
         title: "Pasted into Claude.ai",
         sub: "The image is in the chat composer. Switch to that tab to send.",
       });
-      setTimeout(() => window.close(), 1800);
+      await finishSuccess(1800);
     } else {
       const r = await writePngToClipboard(state.blob);
       if (r.mode === "clipboard") {
@@ -260,7 +306,7 @@ async function send() {
           title: "Copied. Cmd+V in Claude",
           sub: `Image is on the clipboard (via ${r.via}). Switch to your Claude window and paste.`,
         });
-        setTimeout(() => window.close(), 2000);
+        await finishSuccess(2000);
       } else {
         showResult({
           ok: true,
@@ -277,10 +323,18 @@ async function send() {
     console.warn("[claude-shot] send() failed:", e);
     els.send.disabled = false;
     els.send.textContent = sendButtonLabel(state.target);
+    // HostError means the helper ran and explained itself (target app not
+    // open, Accessibility not granted). Show its sentence as-is rather than
+    // burying it behind an error class name.
+    const helperSaidWhy = e instanceof HostError;
     showResult({
       ok: false,
-      title: "Send failed",
-      sub: `${e?.name ?? "Error"}: ${e?.message ?? String(e)}`,
+      title: helperSaidWhy
+        ? `Couldn't paste into ${labelForBundle(state.prefs.targetBundleId)}`
+        : "Send failed",
+      sub: helperSaidWhy
+        ? e.message
+        : `${e?.name ?? "Error"}: ${e?.message ?? String(e)}`,
     });
     els.send.hidden = false;
     els.cancel.textContent = "Cancel";
@@ -360,6 +414,21 @@ function pasteIntoClaudeAi(base64) {
 }
 
 els.cancel.addEventListener("click", () => window.close());
+els.setup.addEventListener("click", () => {
+  chrome.runtime.openOptionsPage();
+  window.close();
+});
+els.shortcutFix.addEventListener("click", () => {
+  chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+  window.close();
+});
+els.rateYes.addEventListener("click", () => {
+  chrome.tabs.create({
+    url: `https://chromewebstore.google.com/detail/${chrome.runtime.id}/reviews`,
+  });
+  window.close();
+});
+els.rateNo.addEventListener("click", () => window.close());
 els.send.addEventListener("click", send);
 els.retake.addEventListener("click", retake);
 els.settings.addEventListener("click", () => {

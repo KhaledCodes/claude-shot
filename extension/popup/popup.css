@@ -210,6 +210,44 @@ html, body {
 .result-text { font-size: 14px; font-weight: 600; }
 .result-sub { font-size: 12px; color: var(--muted); max-width: 380px; }
 
+/* Setup notice strip (shortcut never assigned) */
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(232, 89, 76, 0.09);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.notice b { color: var(--text); }
+.notice kbd { font-size: 10px; padding: 1px 5px; }
+.notice .btn { flex-shrink: 0; }
+
+/* One-time rating ask */
+.rate-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  background: rgba(217, 119, 87, 0.06);
+}
+.rate-bar:not([hidden]) { animation: rise-in 200ms ease-out; }
+.rate-text {
+  font-size: 12px;
+  color: var(--text);
+}
+.rate-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 /* Toast */
 .toast {
   position: fixed;
